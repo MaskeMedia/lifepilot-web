@@ -9,3 +9,15 @@ self.addEventListener("fetch", (e) => {
   if (u.pathname.includes("/assets/")) e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then(merken)));
   else e.respondWith(fetch(e.request).then(merken).catch(() => caches.match(e.request).then((r) => r || caches.match("./"))));
 });
+// Mitteilungen von Claude. iOS verlangt, dass jede Nachricht auch angezeigt wird.
+self.addEventListener("push", (e) => {
+  let d = {}; try { d = e.data.json(); } catch { /* leere Nachricht */ }
+  e.waitUntil(self.registration.showNotification(d.titel || "Claude", { body: d.text || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "./icon-192.png" }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((f) => {
+    if (!f.length) return self.clients.openWindow("./#claude");
+    f[0].postMessage("claude"); return f[0].focus();
+  }));
+});
